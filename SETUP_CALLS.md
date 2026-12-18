@@ -27,6 +27,7 @@ Restart the server after saving `.env`. `/health` must show `"livekit_configured
 
 ## 3. Phone reachability
 
+<<<<<<< HEAD
 Your PC Wi‑Fi IP is from `ipconfig` (e.g. `192.168.1.78`). Update `lib/core/config/api_config.dart` or use:
 
 `flutter run --dart-define=JODIVA_API_BASE_URL=http://192.168.1.78:8000`
@@ -41,6 +42,11 @@ On the **phone browser** open: `http://192.168.1.78:8000/health`
 | Wi‑Fi still blocks LAN | Use USB: **scripts/run_app_usb_backend.bat** |
 
 `fetchIncoming offline` in Flutter logs means the phone never reached the server — fix this before LiveKit matters.
+=======
+On the phone browser open: `http://<PC_LAN_IP>:8000/health`
+
+If it times out: same Wi‑Fi, correct IP (`ipconfig`), Windows Firewall inbound rule for TCP **8000**.
+>>>>>>> 2942808395863f010cc579178b41b6b5c23fef13
 
 ## 4. Two-user test
 
