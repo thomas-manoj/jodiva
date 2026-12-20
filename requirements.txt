@@ -3,9 +3,6 @@ uvicorn[standard]>=0.27.0
 python-dotenv>=1.0.0
 livekit-api>=2.0.0
 firebase-admin>=6.5.0
-<<<<<<< HEAD
 httpx>=0.27.0
 razorpay>=1.4.0
-=======
 httpx>=0.27.0
->>>>>>> 2942808395863f010cc579178b41b6b5c23fef13
