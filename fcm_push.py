@@ -1,28 +1,22 @@
 from __future__ import annotations
 
 import logging
-<<<<<<< HEAD
 
 logger = logging.getLogger(__name__)
 
 from firebase_admin_app import ensure_firebase_admin
 
-=======
 import os
 
 logger = logging.getLogger(__name__)
 
 _firebase_app = None
->>>>>>> 2942808395863f010cc579178b41b6b5c23fef13
 _fcm_tokens: dict[str, str] = {}
 
 
 def register_fcm_token(user_id: str, token: str) -> None:
     _fcm_tokens[user_id] = token
 
-
-<<<<<<< HEAD
-=======
 def _ensure_firebase() -> bool:
     global _firebase_app
     if _firebase_app is not None:
@@ -46,8 +40,6 @@ def _ensure_firebase() -> bool:
         logger.error("Firebase Admin init failed: %s", exc)
         return False
 
-
->>>>>>> 2942808395863f010cc579178b41b6b5c23fef13
 def send_incoming_call_push(
     *,
     callee_id: str,
@@ -65,12 +57,9 @@ def send_incoming_call_push(
         logger.info("No FCM token for %s", callee_id)
         return False
 
-<<<<<<< HEAD
     if not ensure_firebase_admin():
-=======
-    if not _ensure_firebase():
->>>>>>> 2942808395863f010cc579178b41b6b5c23fef13
-        return False
+        if not _ensure_firebase():
+            return False
 
     try:
         from firebase_admin import messaging
