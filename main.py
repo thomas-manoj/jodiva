@@ -94,6 +94,8 @@ def home():
 
 @app.get("/health")
 def health():
+    from firebase_admin_app import firebase_admin_configured
+
     missing = []
     if not LIVEKIT_URL:
         missing.append("LIVEKIT_URL")
@@ -101,9 +103,17 @@ def health():
         missing.append("LIVEKIT_API_KEY")
     if not LIVEKIT_API_SECRET:
         missing.append("LIVEKIT_API_SECRET")
+    firebase_ok = firebase_admin_configured()
+    razorpay_ok = bool(
+        os.getenv("RAZORPAY_KEY_ID", "").strip()
+        and os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+    )
     return {
         "ok": len(missing) == 0,
         "livekit_configured": len(missing) == 0,
+        "firebase_admin_configured": firebase_ok,
+        "razorpay_configured": razorpay_ok,
+        "subscriptions_ready": firebase_ok and razorpay_ok,
         "missing_env": missing,
         "cwd": str(_ROOT),
     }
