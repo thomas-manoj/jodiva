@@ -86,11 +86,8 @@ def home():
             "POST /api/calls/invite",
             "GET /api/calls/incoming/{callee_id}",
             "POST /api/devices/fcm-token",
-<<<<<<< HEAD
             "POST /api/create-order",
             "POST /api/verify-payment",
-=======
->>>>>>> 2942808395863f010cc579178b41b6b5c23fef13
         ],
     }
 
