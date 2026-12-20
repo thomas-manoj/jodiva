@@ -1,6 +1,6 @@
 # Voice calls setup (Jodiva)
 
-Your phone talks to **jodiva_backend** on your PC (`ApiConfig.baseUrl`, default `http://192.168.1.78:8000`).
+The app talks to **https://jodiva.onrender.com** by default (`ApiConfig.baseUrl`). For local dev on your PC/LAN, override with `JODIVA_API_BASE_URL` (see below).
 
 ## 1. Run the API
 
