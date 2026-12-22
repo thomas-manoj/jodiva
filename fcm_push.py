@@ -95,3 +95,30 @@ def send_incoming_call_push(
     except Exception as exc:
         logger.error("FCM send failed: %s", exc)
         return False
+
+
+def send_call_ended_push(*, user_id: str, call_id: str) -> bool:
+    token = _fcm_tokens.get(user_id)
+    if not token:
+        return False
+
+    if not ensure_firebase_admin():
+        if not _ensure_firebase():
+            return False
+
+    try:
+        from firebase_admin import messaging
+
+        message = messaging.Message(
+            data={
+                "type": "call_ended",
+                "call_id": call_id,
+            },
+            token=token,
+            android=messaging.AndroidConfig(priority="high"),
+        )
+        messaging.send(message)
+        return True
+    except Exception as exc:
+        logger.error("FCM call_ended send failed: %s", exc)
+        return False

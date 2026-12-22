@@ -7,13 +7,14 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from fcm_push import register_fcm_token, send_incoming_call_push
+from fcm_push import register_fcm_token, send_call_ended_push, send_incoming_call_push
 
 router = APIRouter(prefix="/api/calls", tags=["calls"])
 device_router = APIRouter(prefix="/api/devices", tags=["devices"])
 
 _calls: dict[str, dict[str, Any]] = {}
 _callee_ringing: dict[str, str] = {}
+_users_in_call: dict[str, str] = {}
 
 
 class InviteBody(BaseModel):
@@ -56,10 +57,24 @@ def _serialize(call: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _user_on_call(user_id: str) -> bool:
+    return user_id in _users_in_call
+
+
 @router.post("/invite")
 def invite_call(body: InviteBody) -> dict[str, Any]:
     if body.callee_id in _callee_ringing:
         raise HTTPException(status_code=409, detail="Callee already has a ringing call")
+    if _user_on_call(body.callee_id):
+        raise HTTPException(
+            status_code=409,
+            detail="User is already on another call",
+        )
+    if _user_on_call(body.caller_id):
+        raise HTTPException(
+            status_code=409,
+            detail="You are already on another call",
+        )
 
     call_id = str(uuid.uuid4())
     call = {
@@ -135,6 +150,15 @@ def _set_status(call_id: str, status: str) -> dict[str, Any]:
     if status != "ringing":
         _callee_ringing.pop(call["callee_id"], None)
 
+    if status == "accepted":
+        _users_in_call[call["caller_id"]] = call_id
+        _users_in_call[call["callee_id"]] = call_id
+
+    if status in ("ended", "cancelled", "rejected"):
+        for uid in (call["caller_id"], call["callee_id"]):
+            if _users_in_call.get(uid) == call_id:
+                _users_in_call.pop(uid, None)
+
     return _serialize(call)
 
 
@@ -172,3 +196,28 @@ def cancel_call(call_id: str, body: UserActionBody) -> dict[str, Any]:
     if call["status"] != "ringing":
         raise HTTPException(status_code=400, detail="Call is not ringing")
     return _set_status(call_id, "cancelled")
+
+
+@router.post("/{call_id}/hangup")
+def hangup_call(call_id: str, body: UserActionBody) -> dict[str, Any]:
+    """Either party can end the call (ringing or connected)."""
+    call = _calls.get(call_id)
+    if not call:
+        raise HTTPException(status_code=404, detail="Call not found")
+    if body.user_id not in (call["caller_id"], call["callee_id"]):
+        raise HTTPException(status_code=403, detail="Not a participant")
+    if call["status"] in ("ended", "cancelled", "rejected"):
+        return _serialize(call)
+    terminal = "cancelled" if call["status"] == "ringing" else "ended"
+    other_id = (
+        call["callee_id"]
+        if body.user_id == call["caller_id"]
+        else call["caller_id"]
+    )
+    result = _set_status(call_id, terminal)
+    try:
+        send_call_ended_push(user_id=other_id, call_id=call_id)
+        send_call_ended_push(user_id=body.user_id, call_id=call_id)
+    except Exception:
+        pass
+    return result
