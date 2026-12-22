@@ -7,7 +7,12 @@ from typing import Any
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 
-from fcm_push import register_fcm_token, send_call_ended_push, send_incoming_call_push
+from fcm_push import (
+    register_fcm_token,
+    send_call_declined_push,
+    send_call_ended_push,
+    send_incoming_call_push,
+)
 
 router = APIRouter(prefix="/api/calls", tags=["calls"])
 device_router = APIRouter(prefix="/api/devices", tags=["devices"])
@@ -183,7 +188,13 @@ def reject_call(call_id: str, body: UserActionBody) -> dict[str, Any]:
         raise HTTPException(status_code=403, detail="Only callee can reject")
     if call["status"] != "ringing":
         raise HTTPException(status_code=400, detail="Call is not ringing")
-    return _set_status(call_id, "rejected")
+    result = _set_status(call_id, "rejected")
+    try:
+        send_call_declined_push(caller_id=call["caller_id"], call_id=call_id)
+        send_call_ended_push(user_id=call["callee_id"], call_id=call_id)
+    except Exception:
+        pass
+    return result
 
 
 @router.post("/{call_id}/cancel")

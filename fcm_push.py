@@ -146,6 +146,33 @@ def send_call_ended_push(*, user_id: str, call_id: str) -> bool:
         return False
 
 
+def send_call_declined_push(*, caller_id: str, call_id: str) -> bool:
+    token = resolve_fcm_token(caller_id)
+    if not token:
+        return False
+
+    if not ensure_firebase_admin():
+        if not _ensure_firebase():
+            return False
+
+    try:
+        from firebase_admin import messaging
+
+        message = messaging.Message(
+            data={
+                "type": "call_declined",
+                "call_id": call_id,
+            },
+            token=token,
+            android=messaging.AndroidConfig(priority="high"),
+        )
+        messaging.send(message)
+        return True
+    except Exception as exc:
+        logger.error("FCM call_declined send failed: %s", exc)
+        return False
+
+
 def send_chat_message_push(
     *,
     recipient_id: str,
